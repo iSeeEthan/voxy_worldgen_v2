@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ethan.voxyworldgenv2.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "voxyworldgenv2-fabric-1.21.1-refmap.json",
+  "mixins": [
+    "ChunkMapMixin",
+    "MinecraftServerMixin",
+    "ServerChunkCacheMixin",
+    "ServerLevelMixin",
+    "BlockUpdateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
