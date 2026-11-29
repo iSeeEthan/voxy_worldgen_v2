@@ -12,7 +12,8 @@
   "icon": "logo.png",
   "environment": "*",
   "mixins": [
-    "voxyworldgenv2.mixins.json"
+    "voxyworldgenv2.mixins.json",
+    "voxyworldgenv2.client.mixins.json"
   ],
   "entrypoints": {
     "main": [

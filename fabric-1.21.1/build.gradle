@@ -7,7 +7,7 @@ version = project.mod_version
 group = project.mod_group
 
 base {
-    archivesName = "${project.mod_name}-fabric-${project.minecraft_version}"
+    archivesName = "${project.mod_id}-fabric-${project.minecraft_version}"
 }
 
 // Shared game logic, compiled against Fabric's Minecraft.
