@@ -1,0 +1,30 @@
+license="CUSTOM"
+
+[[mods]] #mandatory
+
+modId="voxyworldgenv2"
+version="${version}"
+displayName="Voxy World Gen V2"
+logoFile="logo.png"
+authors="iSeeEthan"
+
+description='''
+Optimized passive chunk generation with Voxy integration
+'''
+
+[[mixins]]
+config="voxyworldgenv2.mixins.json"
+
+[[dependencies.voxyworldgenv2]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version},)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.voxyworldgenv2]]
+modId="minecraft"
+type="required"
+versionRange="[26.1,26.2)"
+ordering="NONE"
+side="BOTH"

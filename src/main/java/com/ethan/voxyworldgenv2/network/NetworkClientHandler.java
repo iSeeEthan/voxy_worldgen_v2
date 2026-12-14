@@ -2,7 +2,6 @@ package com.ethan.voxyworldgenv2.network;
 
 import com.ethan.voxyworldgenv2.VoxyWorldGenV2;
 import com.ethan.voxyworldgenv2.integration.VoxyIntegration;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.chunk.DataLayer;
@@ -12,19 +11,20 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.core.Holder;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
 public class NetworkClientHandler {
     
-    public static void init() {
-        ClientPlayNetworking.registerGlobalReceiver(NetworkHandler.HandshakePayload.TYPE, (payload, context) -> {
+    public static void init(RegisterClientPayloadHandlersEvent event) {
+        event.register(NetworkHandler.HandshakePayload.TYPE, (payload, context) -> {
             boolean serverHasMod = payload.serverHasMod();
-            context.client().execute(() -> {
+            context.enqueueWork(() -> {
                 NetworkState.setServerConnected(serverHasMod);
             });
         });
 
-        ClientPlayNetworking.registerGlobalReceiver(NetworkHandler.LODDataPayload.TYPE, (payload, context) -> {
-            context.client().execute(() -> {
+        event.register(NetworkHandler.LODDataPayload.TYPE, (payload, context) -> {
+            context.enqueueWork(() -> {
                 handleLODData(payload);
             });
         });

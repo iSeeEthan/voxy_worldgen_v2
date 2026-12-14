@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Semaphore;
@@ -102,9 +101,8 @@ public final class ChunkGenerationManager {
         this.server = server;
         this.running.set(true);
         // unpaused by default
-        this.pauseCheck = () -> false; 
-        Config.load();
-        this.throttle = new Semaphore(Config.DATA.maxActiveTasks);
+        this.pauseCheck = () -> false;
+        this.throttle = new Semaphore(Config.DATA.maxActiveTasks.get());
         startWorker();
         VoxyWorldGenV2.LOGGER.info("voxy world gen initialized");
     }
@@ -156,7 +154,7 @@ public final class ChunkGenerationManager {
     private void workerLoop() {
         while (workerRunning.get() && running.get()) {
             try {
-                if (!Config.DATA.enabled || server == null) {
+                if (!Config.DATA.enabled.get() || server == null) {
                     Thread.sleep(100);
                     continue;
                 }
@@ -183,7 +181,7 @@ public final class ChunkGenerationManager {
                 // try to find work around any player in their respective dimension
                 for (ServerPlayer player : players) {
                     DimensionState ds = getOrSetupState((ServerLevel) player.level());
-                    int radius = ds.tellusActive ? Math.max(Config.DATA.generationRadius, 128) : Config.DATA.generationRadius;
+                    int radius = ds.tellusActive ? Math.max(Config.DATA.generationRadius.get(), 128) : Config.DATA.generationRadius.get();
                     batch = ds.distanceGraph.findWork(player.chunkPosition(), radius, ds.trackedBatches);
                     if (batch != null) {
                         activeState = ds;
@@ -199,7 +197,7 @@ public final class ChunkGenerationManager {
                         if (synced == null) continue;
                         
                         DimensionState ds = getOrSetupState((ServerLevel) player.level());
-                        int radius = ds.tellusActive ? Math.max(Config.DATA.generationRadius, 128) : Config.DATA.generationRadius;
+                        int radius = ds.tellusActive ? Math.max(Config.DATA.generationRadius.get(), 128) : Config.DATA.generationRadius.get();
                         List<ChunkPos> syncBatch = new ArrayList<>();
                         ds.distanceGraph.collectCompletedInRange(player.chunkPosition(), radius, synced, syncBatch, 64);
                         
@@ -360,7 +358,6 @@ public final class ChunkGenerationManager {
         processPendingTickets();
         
         if (configReloadScheduled.compareAndSet(true, false)) {
-            Config.load();
             updateThrottleCapacity();
             restartScan();
         }
@@ -472,7 +469,7 @@ public final class ChunkGenerationManager {
         java.util.Map<DimensionState, Integer> maxCounts = new java.util.HashMap<>();
         for (ServerPlayer player : players) {
             DimensionState state = getOrSetupState((ServerLevel) player.level());
-            int radius = state.tellusActive ? Math.max(Config.DATA.generationRadius, 128) : Config.DATA.generationRadius;
+            int radius = state.tellusActive ? Math.max(Config.DATA.generationRadius.get(), 128) : Config.DATA.generationRadius.get();
             int missing = state.distanceGraph.countMissingInRange(player.chunkPosition(), radius);
             maxCounts.merge(state, missing, Math::max);
         }
@@ -481,7 +478,7 @@ public final class ChunkGenerationManager {
     }
 
     private void updateThrottleCapacity() {
-        int target = Config.DATA.maxActiveTasks;
+        int target = Config.DATA.maxActiveTasks.get();
         int available = throttle.availablePermits();
         int maxPossible = available + activeTaskCount.get();
         if (target > maxPossible) {

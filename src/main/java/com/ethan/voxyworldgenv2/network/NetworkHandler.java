@@ -2,8 +2,6 @@ package com.ethan.voxyworldgenv2.network;
 
 import com.ethan.voxyworldgenv2.VoxyWorldGenV2;
 import com.ethan.voxyworldgenv2.core.PlayerTracker;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
@@ -19,6 +17,10 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,12 +97,12 @@ public class NetworkHandler {
         }
     }
 
-    public static void init() {
-        PayloadTypeRegistry.serverboundPlay().register(HandshakePayload.TYPE, HandshakePayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(HandshakePayload.TYPE, HandshakePayload.CODEC);
-        
-        PayloadTypeRegistry.clientboundPlay().register(LODDataPayload.TYPE, LODDataPayload.CODEC);
-        
+    public static void init(RegisterPayloadHandlersEvent event) {
+        final PayloadRegistrar registrar = event.registrar("1");
+
+        registrar.playToClient(HandshakePayload.TYPE, HandshakePayload.CODEC)
+                .playToClient(LODDataPayload.TYPE, LODDataPayload.CODEC);
+
         VoxyWorldGenV2.LOGGER.info("voxy networking initialized");
     }
 
@@ -205,7 +207,7 @@ public class NetworkHandler {
                 + (sd.skyLight() != null ? sd.skyLight().length : 0);
 
             if (!batch.isEmpty() && batchBytes + sectionBytes > MAX_PACKET_BYTES) {
-                ServerPlayNetworking.send(player, new LODDataPayload(dimension, pos, minY, batch));
+                PacketDistributor.sendToPlayer(player, new LODDataPayload(dimension, pos, minY, batch));
                 batch = new ArrayList<>();
                 batchBytes = 0;
             }
@@ -215,11 +217,11 @@ public class NetworkHandler {
         }
 
         if (!batch.isEmpty()) {
-            ServerPlayNetworking.send(player, new LODDataPayload(dimension, pos, minY, batch));
+            PacketDistributor.sendToPlayer(player, new LODDataPayload(dimension, pos, minY, batch));
         }
     }
 
     public static void sendHandshake(ServerPlayer player) {
-        ServerPlayNetworking.send(player, new HandshakePayload(true));
+        PacketDistributor.sendToPlayer(player, new HandshakePayload(true));
     }
 }

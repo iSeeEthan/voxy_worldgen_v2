@@ -1,58 +1,53 @@
 package com.ethan.voxyworldgenv2.core;
 
-import com.ethan.voxyworldgenv2.VoxyWorldGenV2;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import net.fabricmc.loader.api.FabricLoader;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import org.apache.commons.lang3.tuple.Pair;
 
 public final class Config {
-    
-    private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("voxyworldgenv2.json");
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    
-    public static ConfigData DATA = new ConfigData();
-    
-    public static void load() {
-        if (!Files.exists(CONFIG_PATH)) {
-            // auto-configure for first run
-            int cores = Runtime.getRuntime().availableProcessors();
-            long maxMemory = Runtime.getRuntime().maxMemory() / (1024 * 1024); // mb
-            
-            // scale based on hardware
-            DATA.maxActiveTasks = 20;
-            DATA.generationRadius = 128; // standard default
-            
-            save();
-            return;
-        }
-        
-        try (var reader = Files.newBufferedReader(CONFIG_PATH)) {
-            DATA = GSON.fromJson(reader, ConfigData.class);
-        } catch (IOException e) {
-            VoxyWorldGenV2.LOGGER.error("failed to load config", e);
-        }
+    public static final Config DATA;
+    public static final ModConfigSpec CONFIG_SPEC;
+
+    public final ModConfigSpec.ConfigValue<Boolean> enabled;
+    public final ModConfigSpec.ConfigValue<Integer> generationRadius;
+    public final ModConfigSpec.ConfigValue<Integer> update_interval; // legacy field for Compat
+    public final ModConfigSpec.ConfigValue<Integer> maxQueueSize;
+    public final ModConfigSpec.ConfigValue<Integer> maxActiveTasks;
+
+    private Config(ModConfigSpec.Builder builder) {
+        enabled = builder
+                .comment("Completely enable or disable the mod's generation logic.")
+                .translation("config.voxyworldgenv2.option.enabled")
+                .define("mod_enabled", true);
+
+        generationRadius = builder
+                .comment("The radius (in chunks) around players to generate.")
+                .translation("config.voxyworldgenv2.option.radius")
+                .defineInRange("generation_radius", 128, 1, 512);
+
+        update_interval = builder
+                .comment("How often to scan for new ungenerated chunks.")
+                .translation("config.voxyworldgenv2.option.update_interval")
+                .defineInRange("update_interval", 20, 1, 200);
+
+        maxQueueSize = builder
+                .comment("Maximum number of chunks to keep in the pending queue.")
+                .translation("config.voxyworldgenv2.option.max_queue")
+                .define("max_queue", 20000);
+
+        maxActiveTasks = builder
+                .comment("Maximum number of chunks generating simultaneously.")
+                .translation("config.voxyworldgenv2.option.max_active")
+                .defineInRange("max_active", 20, 1, 128);
+
+        builder.build();
     }
-    
-    public static void save() {
-        try {
-            Files.createDirectories(CONFIG_PATH.getParent());
-            try (var writer = Files.newBufferedWriter(CONFIG_PATH)) {
-                GSON.toJson(DATA, writer);
-            }
-        } catch (IOException e) {
-            VoxyWorldGenV2.LOGGER.error("failed to save config", e);
-        }
-    }
-    
-    public static class ConfigData {
-        public boolean enabled = true;
-        public int generationRadius = 128;
-        public int update_interval = 20; // legacy field for Compat
-        public int maxQueueSize = 20000;
-        public int maxActiveTasks = 20;
+
+    static {
+        Pair<Config, ModConfigSpec> pair =
+                new ModConfigSpec.Builder().configure(Config::new);
+
+        //Store the resulting values
+        DATA = pair.getLeft();
+        CONFIG_SPEC = pair.getRight();
     }
 }

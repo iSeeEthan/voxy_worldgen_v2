@@ -12,8 +12,8 @@
     "BlockUpdateMixin"
   ],
   "client": [
-    "DebugScreenEntriesMixin",
-    "DebugScreenEntryListMixin"
+    "client.DebugScreenEntriesMixin",
+    "client.DebugScreenEntryListMixin"
   ],
   "injectors": {
     "defaultRequire": 1

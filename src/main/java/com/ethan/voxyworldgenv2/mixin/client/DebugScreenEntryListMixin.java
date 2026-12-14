@@ -1,4 +1,4 @@
-package com.ethan.voxyworldgenv2.mixin;
+package com.ethan.voxyworldgenv2.mixin.client;
 
 import com.ethan.voxyworldgenv2.client.DebugRenderer;
 import net.minecraft.client.Minecraft;
